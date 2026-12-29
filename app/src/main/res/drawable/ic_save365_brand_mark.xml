@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Lower interlocking geometric S-fold ribbon -->
+    <path
+        android:fillColor="#FFB8E4DB"
+        android:pathData="M76,56 C86,70 76,88 54,88 L22,88 C20,76 30,68 44,68 L57,68 C64,68 65,60 58,56 L43,49 L55,43 Z" />
+    <!-- Upper interlocking geometric S-fold ribbon -->
+    <path
+        android:fillColor="#FFC8DE55"
+        android:pathData="M24,44 C14,30 24,12 46,12 L78,12 C80,24 70,32 56,32 L43,32 C36,32 35,40 42,44 L57,51 L45,57 Z" />
+</vector>

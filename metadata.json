@@ -1,0 +1,6 @@
+{
+  "name": "365 SAVE",
+  "description": "Privacy-first 2027 daily savings challenge tracker — start at ₹365 on Jan 1 and decrease by ₹1 daily to save ₹66,795.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
