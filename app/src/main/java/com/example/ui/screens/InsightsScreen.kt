@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -52,15 +51,27 @@ import com.example.domain.ChallengeCalendar
 import com.example.domain.CumulativePoint
 import com.example.domain.SavingPlan
 import com.example.ui.MainUiState
+import com.example.ui.components.AnimatedInrText
+import com.example.ui.components.AnimatedProgressRing
 import com.example.ui.components.EditorialCard
+import com.example.ui.components.FlatProgressBar
+import com.example.ui.components.LiquidGlassHeroCard
 import com.example.ui.components.MonthlyProgressBarChartCard
 import com.example.ui.components.PillBadge
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
+import com.example.ui.theme.DisplaySans
+import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.FreshLime
 import com.example.ui.theme.FreshTeal
 import com.example.ui.theme.FutureSurface
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassSurfaceElevated
+import com.example.ui.theme.InkSoftGrey
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.MutedGrey
 import com.example.ui.theme.MutedLavender
 import com.example.ui.theme.SoftBorder
@@ -113,14 +124,14 @@ fun InsightsScreen(
     LaunchedEffect(Unit) { chartProgressTarget = 1f }
     val chartProgress by animateFloatAsState(
         targetValue = chartProgressTarget,
-        animationSpec = if (reducedMotion) tween(0) else tween(680, easing = FastOutSlowInEasing),
+        animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.PROGRESS_MS, easing = MotionTokens.StandardEasing),
         label = "insights_chart_reveal"
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmIvory),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
@@ -338,34 +349,79 @@ fun InsightsScreen(
                 )
             }
 
-            // Yearly Overview / Cumulative Savings Chart
+            // Animated Goal Ring & Pace Meter (replaces dense static cumulative line chart)
             item {
-                EditorialCard(contentPadding = PaddingValues(18.dp)) {
-                    Text(
-                        text = "YEARLY OVERVIEW",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MutedGrey
-                    )
-                    Text(
-                        text = "Cumulative Path to ₹66,795",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = DeepForest
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ChartLegend("Actual Cumulative", DarkTeal)
-                        ChartLegend(if (isPlan2) "Even Pace Guide" else "Planned Schedule", MutedLavender)
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CumulativeGrowthChart(points = snapshot.cumulativePoints)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                LiquidGlassHeroCard(cornerRadius = 24) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp)
                     ) {
-                        Text("Jan (₹0)", style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MutedGrey)
-                        Text("Jun", style = MaterialTheme.typography.labelSmall, color = MutedGrey)
-                        Text("Dec (₹66,795)", style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MutedGrey)
+                        Text(
+                            text = "YEARLY GOAL PROGRESS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkSoftGrey
+                        )
+                        Text(
+                            text = "Path to ₹66,795",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = InkWhite
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            AnimatedProgressRing(
+                                progress = stats.progressFraction,
+                                reducedMotion = reducedMotion,
+                                size = 112.dp,
+                                strokeWidth = 10.dp,
+                                trackColor = GlassSurfaceElevated,
+                                progressColor = LimeAccent,
+                                secondaryRingColor = GlassBorder
+                            ) {
+                                Text(
+                                    text = ChallengeCalendar.formatPercent(stats.progressPercent),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = DisplaySans,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = InkWhite
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                AnimatedInrText(
+                                    amount = stats.totalSaved,
+                                    reducedMotion = reducedMotion,
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = InkWhite
+                                )
+                                Text(
+                                    text = "${ChallengeCalendar.formatInr(stats.remainingTarget)} left across ${stats.remainingChallengeDays} ${if (isPlan2) "numbers" else "days"}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = InkSoftGrey
+                                )
+                                FlatProgressBar(
+                                    progress = if (stats.eligibleDaysSoFar > 0) stats.completedDays.toFloat() / stats.eligibleDaysSoFar.toFloat() else 0f,
+                                    reducedMotion = reducedMotion,
+                                    height = 7.dp,
+                                    trackColor = GlassSurfaceElevated,
+                                    fillColor = EmeraldAccent
+                                )
+                                Text(
+                                    text = if (stats.eligibleDaysSoFar == 0) "Pace tracking begins Jan 1, 2027"
+                                    else "${ChallengeCalendar.formatPercent(stats.completionRatePercent)} consistency pace",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = EmeraldAccent
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -429,7 +485,7 @@ fun InsightsScreen(
                     ) {
                         OverviewCount("Saved", "$completed", FreshLime)
                         OverviewCount("Missed", "$missed", SoftCoral)
-                        OverviewCount("Upcoming", "$upcoming", FutureSurface)
+                        OverviewCount("Upcoming", "$upcoming", GlassSurfaceElevated)
                     }
                 }
             }
@@ -477,77 +533,6 @@ private fun InsightLedgerCell(
             text = subtext,
             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
             color = MutedGrey
-        )
-    }
-}
-
-@Composable
-private fun ChartLegend(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(color)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MutedGrey)
-    }
-}
-
-@Composable
-private fun CumulativeGrowthChart(points: List<CumulativePoint>) {
-    val maxVal = ChallengeCalendar.TOTAL_TARGET.toFloat()
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(168.dp)
-    ) {
-        if (points.isEmpty()) return@Canvas
-        val padTop = 8.dp.toPx()
-        val padBottom = 6.dp.toPx()
-        val chartH = size.height - padTop - padBottom
-
-        listOf(0f, 0.5f, 1f).forEach { fraction ->
-            val y = padTop + chartH * (1f - fraction)
-            drawLine(
-                color = SoftBorder,
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = 1.dp.toPx()
-            )
-        }
-
-        val targetPath = Path()
-        val actualPath = Path()
-        val count = points.size
-        val stepX = size.width / count.toFloat()
-
-        targetPath.moveTo(0f, padTop + chartH)
-        actualPath.moveTo(0f, padTop + chartH)
-
-        points.forEachIndexed { idx, p ->
-            val x = (idx + 1) * stepX
-            val ty = padTop + chartH * (1f - (p.targetCumulative / maxVal))
-            val ay = padTop + chartH * (1f - (p.actualCumulative / maxVal))
-            targetPath.lineTo(x, ty)
-            actualPath.lineTo(x, ay)
-        }
-
-        drawPath(
-            path = targetPath,
-            color = MutedLavender,
-            style = Stroke(
-                width = 2.dp.toPx(),
-                cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-            )
-        )
-
-        drawPath(
-            path = actualPath,
-            color = DarkTeal,
-            style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
         )
     }
 }

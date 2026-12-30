@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -85,22 +84,36 @@ import com.example.domain.SavingMethod
 import com.example.domain.SavingPlan
 import com.example.notifications.ReminderReceiver
 import com.example.ui.components.EditorialCard
+import com.example.ui.components.LiquidGlassHeroCard
 import com.example.ui.components.LogoVariant
 import com.example.ui.components.PillBadge
 import com.example.ui.components.PrimaryActionButton
 import com.example.ui.components.Save365LogoMark
 import com.example.ui.components.SecondaryActionButton
 import com.example.ui.components.savingMethodIcon
+import com.example.ui.components.LiquidGlassBackdrop
 import com.example.ui.theme.Charcoal
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
 import com.example.ui.theme.DisplaySans
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.EmeraldDeep
+import com.example.ui.theme.EmeraldSoftTint
 import com.example.ui.theme.FreshLime
 import com.example.ui.theme.FreshLimeTint
 import com.example.ui.theme.FreshTeal
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.GlassSurface
+import com.example.ui.theme.GlassSurfaceElevated
+import com.example.ui.theme.InkSoftGrey
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeSoftTint
 import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.MutedGrey
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAqua
 import com.example.ui.theme.SoftAquaTint
@@ -146,19 +159,19 @@ fun OnboardingScreen(
         step--
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WarmIvory)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        Column(
+    LiquidGlassBackdrop {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 560.dp)
-                .padding(horizontal = 24.dp, vertical = 14.dp)
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 24.dp, vertical = 14.dp)
+            ) {
             // Minimal top progress bar
             Row(
                 modifier = Modifier
@@ -198,15 +211,16 @@ fun OnboardingScreen(
                             animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.STANDARD_MS),
                             label = "step_dot_color"
                         )
-                        val barWidth by animateDpAsState(
-                            targetValue = if (active) 28.dp else 10.dp,
+                        val barScale by animateFloatAsState(
+                            targetValue = if (active) 1f else 0.42f,
                             animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.STANDARD_MS, easing = MotionTokens.StandardEasing),
-                            label = "step_dot_width"
+                            label = "step_dot_scale"
                         )
                         Box(
                             modifier = Modifier
                                 .height(4.dp)
-                                .width(barWidth)
+                                .width(24.dp)
+                                .graphicsLayer { scaleX = barScale }
                                 .clip(CircleShape)
                                 .background(barColor)
                         )
@@ -274,7 +288,9 @@ fun OnboardingScreen(
                     text = "Get Started",
                     onClick = { step = 1 },
                     reducedMotion = reducedMotion,
-                    containerColor = DeepForest,
+                    containerColor = LimeAccent,
+                    contentColor = ObsidianBg,
+                    highlightPulse = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("onboarding_start_button")
@@ -283,7 +299,8 @@ fun OnboardingScreen(
                     text = if (displayName.isBlank()) "Skip & Continue" else "Continue",
                     onClick = { step = 2 },
                     reducedMotion = reducedMotion,
-                    containerColor = DarkTeal,
+                    containerColor = LimeAccent,
+                    contentColor = ObsidianBg,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("onboarding_personalize_continue_button")
@@ -293,7 +310,8 @@ fun OnboardingScreen(
                     onClick = { if (selectedPlan != null) step = 3 },
                     enabled = selectedPlan != null,
                     reducedMotion = reducedMotion,
-                    containerColor = DarkTeal,
+                    containerColor = LimeAccent,
+                    contentColor = ObsidianBg,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("onboarding_plan_continue_button")
@@ -302,7 +320,8 @@ fun OnboardingScreen(
                     text = "Review Challenge",
                     onClick = { step = 4 },
                     reducedMotion = reducedMotion,
-                    containerColor = DarkTeal,
+                    containerColor = LimeAccent,
+                    contentColor = ObsidianBg,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("onboarding_method_continue_button")
@@ -324,7 +343,9 @@ fun OnboardingScreen(
                             )
                         },
                         reducedMotion = reducedMotion,
-                        containerColor = DeepForest,
+                        containerColor = LimeAccent,
+                        contentColor = ObsidianBg,
+                        highlightPulse = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("onboarding_finish_button")
@@ -342,6 +363,7 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
+    }
 }
 
 @Composable
@@ -354,9 +376,9 @@ private fun WelcomeStep() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Save365LogoMark(
-            size = 90.dp,
+            size = 92.dp,
             variant = LogoVariant.ON_DARK,
-            containerColor = DeepForest
+            containerColor = EmeraldDeep
         )
         Spacer(modifier = Modifier.height(26.dp))
 
@@ -614,11 +636,11 @@ private fun PersonalSetupStep(
                         }
                     },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = PureWhite,
-                        checkedTrackColor = DarkTeal,
-                        uncheckedThumbColor = MutedGrey,
-                        uncheckedTrackColor = CreamSecondary,
-                        uncheckedBorderColor = SoftBorder
+                        checkedThumbColor = ObsidianBg,
+                        checkedTrackColor = LimeAccent,
+                        uncheckedThumbColor = InkSoftGrey,
+                        uncheckedTrackColor = GlassSurfaceElevated,
+                        uncheckedBorderColor = GlassBorder
                     ),
                     modifier = Modifier.testTag("onboarding_reminder_switch")
                 )
@@ -724,8 +746,8 @@ private fun PlanSelectionStep(
             tagline = "Start big. Save a little less every day.",
             isSelected = selectedPlan == SavingPlan.REVERSE_DAILY,
             reducedMotion = reducedMotion,
-            accentColor = DeepForest,
-            accentSurface = SoftAquaTint,
+            accentColor = EmeraldAccent,
+            accentSurface = EmeraldSoftTint,
             unitLabel = "−₹1 / day · 365 Days",
             onClick = { onSelect(SavingPlan.REVERSE_DAILY) },
             previewContent = { ReverseDailyMiniPreview(selected = selectedPlan == SavingPlan.REVERSE_DAILY) },
@@ -740,8 +762,8 @@ private fun PlanSelectionStep(
             tagline = "Choose any number. Save at your own pace.",
             isSelected = selectedPlan == SavingPlan.PICK_ANY_NUMBER,
             reducedMotion = reducedMotion,
-            accentColor = DarkTeal,
-            accentSurface = FreshLimeTint,
+            accentColor = LimeAccent,
+            accentSurface = LimeSoftTint,
             unitLabel = "₹1–₹365 · 1 pick / day",
             onClick = { onSelect(SavingPlan.PICK_ANY_NUMBER) },
             previewContent = { NumberGridMiniPreview(selected = selectedPlan == SavingPlan.PICK_ANY_NUMBER) },
@@ -843,7 +865,7 @@ private fun PlanChoiceCard(
                         Icon(
                             imageVector = Icons.Outlined.Check,
                             contentDescription = "Selected",
-                            tint = PureWhite,
+                            tint = ObsidianBg,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -925,9 +947,9 @@ private fun ReverseDailyMiniPreview(selected: Boolean) {
                 val bh = size.height * frac
                 drawRoundRect(
                     color = when {
-                        i < 5 -> DeepForest
-                        i < 11 -> DarkTeal
-                        else -> SoftAqua
+                        i < 5 -> LimeAccent
+                        i < 11 -> EmeraldAccent
+                        else -> GlassBorder
                     },
                     topLeft = Offset(i * (barW + gap), size.height - bh),
                     size = Size(barW, bh),
@@ -981,12 +1003,13 @@ private fun NumberGridMiniPreview(selected: Boolean) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(30.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(if (isPicked) DeepForest else WarmIvory)
-                        .then(
-                            if (!isPicked) Modifier.border(0.75.dp, SoftBorder, RoundedCornerShape(7.dp))
-                            else Modifier
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isPicked) EmeraldDeep else GlassSurfaceElevated)
+                        .border(
+                            1.dp,
+                            if (isPicked) GlassEmeraldRim else GlassBorder,
+                            RoundedCornerShape(8.dp)
                         )
                         .clickable {
                             previewPicked = if (isPicked) previewPicked - num else previewPicked + num
@@ -996,11 +1019,11 @@ private fun NumberGridMiniPreview(selected: Boolean) {
                     Text(
                         text = "$num",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (isPicked) FontWeight.Bold else FontWeight.Medium,
                             fontFeatureSettings = "tnum"
                         ),
-                        color = if (isPicked) FreshLime else MutedGrey,
+                        color = if (isPicked) LimeAccent else InkSoftGrey,
                         maxLines = 1
                     )
                 }
@@ -1090,7 +1113,7 @@ private fun MethodStep(
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
                                     contentDescription = "Selected",
-                                    tint = PureWhite,
+                                    tint = ObsidianBg,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -1150,49 +1173,51 @@ private fun ChallengePreviewStep(
         )
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Highlight plate in Deep Forest
-        EditorialCard(
-            containerColor = DeepForest,
-            borderColor = DeepForest,
-            contentPadding = PaddingValues(22.dp)
+        // Liquid Glass Highlight Plate
+        LiquidGlassHeroCard(
+            accentRim = true,
+            cornerRadius = 22
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PillBadge(
-                    text = "${selectedPlan.numberLabel} · ${selectedPlan.shortTitle.uppercase()}",
-                    backgroundColor = DarkTeal,
-                    contentColor = SoftAqua
+            Column(modifier = Modifier.padding(22.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PillBadge(
+                        text = "${selectedPlan.numberLabel} · ${selectedPlan.shortTitle.uppercase()}",
+                        backgroundColor = EmeraldSoftTint,
+                        contentColor = EmeraldAccent,
+                        borderColor = GlassEmeraldRim
+                    )
+                    Save365LogoMark(
+                        size = 36.dp,
+                        variant = LogoVariant.ON_DARK,
+                        containerColor = EmeraldDeep
+                    )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = "2027 TARGET AMOUNT",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
+                    color = InkSoftGrey
                 )
-                Save365LogoMark(
-                    size = 34.dp,
-                    variant = LogoVariant.ON_DARK,
-                    containerColor = DarkTeal
+                Text(
+                    text = ChallengeCalendar.formatInr(ChallengeCalendar.TOTAL_TARGET),
+                    style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                    color = InkWhite
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (selectedPlan == SavingPlan.PICK_ANY_NUMBER) {
+                        "Across all 365 unique numbers (₹1–₹365)"
+                    } else {
+                        "Across 365 daily entries (₹365 down to ₹1)"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmeraldAccent
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = "2027 TARGET AMOUNT",
-                style = MaterialTheme.typography.labelSmall,
-                color = SoftAqua
-            )
-            Text(
-                text = ChallengeCalendar.formatInr(ChallengeCalendar.TOTAL_TARGET),
-                style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-                color = WarmIvory
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (selectedPlan == SavingPlan.PICK_ANY_NUMBER) {
-                    "Across all 365 unique numbers (₹1–₹365)"
-                } else {
-                    "Across 365 daily entries (₹365 down to ₹1)"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = SoftAqua.copy(alpha = 0.9f)
-            )
         }
 
         Spacer(modifier = Modifier.height(14.dp))

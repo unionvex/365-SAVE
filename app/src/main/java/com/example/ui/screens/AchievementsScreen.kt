@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,11 +51,17 @@ import com.example.ui.components.EditorialCard
 import com.example.ui.components.FlatProgressBar
 import com.example.ui.components.PillBadge
 import com.example.ui.components.SegmentedScaleProgressBar
+import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
 import com.example.ui.theme.FreshLime
 import com.example.ui.theme.FreshLimeTint
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.GlassSurfaceTranslucent
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.MutedGrey
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAquaTint
@@ -77,7 +84,7 @@ fun AchievementsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmIvory),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
@@ -167,8 +174,8 @@ private fun AchievementBadgeCard(
     }
 
     EditorialCard(
-        containerColor = if (unlocked) PureWhite else WarmIvory,
-        borderColor = if (unlocked) DarkTeal else SoftBorder,
+        containerColor = GlassSurfaceTranslucent,
+        borderColor = if (unlocked) GlassEmeraldRim else GlassBorder,
         contentPadding = PaddingValues(16.dp)
     ) {
         Row(
@@ -180,13 +187,13 @@ private fun AchievementBadgeCard(
                     .size(52.dp)
                     .clip(CircleShape)
                     .background(if (unlocked) FreshLimeTint else CreamSecondary)
-                    .border(1.5.dp, if (unlocked) FreshLime else SoftBorder, CircleShape),
+                    .border(1.5.dp, if (unlocked) LimeAccent else SoftBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (unlocked) icon else Icons.Outlined.Lock,
                     contentDescription = if (unlocked) "Unlocked badge" else "Locked badge",
-                    tint = if (unlocked) DeepForest else MutedGrey,
+                    tint = if (unlocked) LimeAccent else MutedGrey,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -202,22 +209,28 @@ private fun AchievementBadgeCard(
                         style = MaterialTheme.typography.titleMedium,
                         color = if (unlocked) DeepForest else MutedGrey
                     )
-                    if (unlocked) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = "Unlocked",
-                            tint = DarkTeal,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    } else {
-                        Text(
-                            text = "${item.currentDays}/${item.definition.requiredDays}d",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = MutedGrey
-                        )
+                    AnimatedContent(
+                        targetState = unlocked,
+                        transitionSpec = { MotionTokens.statusTransition(reducedMotion) },
+                        label = "achievement_status_${item.definition.id}"
+                    ) { isDone ->
+                        if (isDone) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = "Unlocked",
+                                tint = DarkTeal,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        } else {
+                            Text(
+                                text = "${item.currentDays}/${item.definition.requiredDays}d",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = MutedGrey
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(2.dp))

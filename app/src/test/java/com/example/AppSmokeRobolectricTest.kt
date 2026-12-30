@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -37,6 +38,9 @@ class AppSmokeRobolectricTest {
     @Test
     fun fullOnboardingAndMainNavigationPlan2() {
         // Step 1: Welcome ("Make Every Rupee Count.")
+        composeRule.waitUntil(timeoutMillis = 5000L) {
+            composeRule.onAllNodesWithText("Make Every Rupee Count.").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Make Every Rupee Count.").assertExists()
         composeRule.onNodeWithTag("onboarding_start_button").assertExists().performClick()
 

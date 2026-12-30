@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -47,20 +51,23 @@ import com.example.domain.DayStatus
 import com.example.domain.SavingMethod
 import com.example.domain.SimpleDate
 import com.example.ui.theme.Charcoal
+import com.example.ui.theme.CharcoalBg
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
 import com.example.ui.theme.FreshLimeTint
 import com.example.ui.theme.FutureSurface
 import com.example.ui.theme.FutureText
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.MissedSurface
 import com.example.ui.theme.MissedText
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.MutedGrey
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAquaTint
 import com.example.ui.theme.SoftBorder
 import com.example.ui.theme.SubtleDestructive
-import com.example.ui.theme.WarmIvory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,42 +93,46 @@ fun DayDetailBottomSheet(
     var note by remember(day.dateKey, existingRecord) {
         mutableStateOf(existingRecord?.note.orEmpty())
     }
+    var actionCommitted by remember(day.dateKey) { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = WarmIvory,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        containerColor = CharcoalBg,
+        scrimColor = ObsidianBg.copy(alpha = MotionTokens.MODAL_SCRIM_ALPHA),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "DAY ${day.dayOfYear} OF 365",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MutedGrey
-                )
-                val (badgeLabel, badgeBg, badgeFg) = when (status) {
-                    DayStatus.COMPLETED -> Triple("SAVED", FreshLimeTint, DeepForest)
-                    DayStatus.PENDING -> Triple("TODAY", SoftAquaTint, DarkTeal)
-                    DayStatus.MISSED -> Triple("MISSED", MissedSurface, MissedText)
-                    DayStatus.FUTURE -> Triple("UPCOMING", FutureSurface, FutureText)
-                }
-                PillBadge(
-                    text = badgeLabel,
-                    backgroundColor = badgeBg,
-                    contentColor = badgeFg,
-                    borderColor = if (status == DayStatus.PENDING) DarkTeal else null
-                )
+            val (badgeLabel, badgeBg, badgeFg) = when (status) {
+                DayStatus.COMPLETED -> Triple("SAVED", FreshLimeTint, LimeAccent)
+                DayStatus.PENDING -> Triple("TODAY", SoftAquaTint, DarkTeal)
+                DayStatus.MISSED -> Triple("MISSED", MissedSurface, MissedText)
+                DayStatus.FUTURE -> Triple("UPCOMING", FutureSurface, FutureText)
             }
+            Save365ModalHeader(
+                eyebrow = "DAY ${day.dayOfYear} OF 365",
+                eyebrowColor = MutedGrey,
+                badge = {
+                    PillBadge(
+                        text = badgeLabel,
+                        backgroundColor = badgeBg,
+                        contentColor = badgeFg,
+                        borderColor = when (status) {
+                            DayStatus.PENDING -> DarkTeal
+                            DayStatus.COMPLETED -> LimeAccent.copy(alpha = 0.45f)
+                            else -> null
+                        }
+                    )
+                },
+                onClose = onDismiss,
+                closeTestTag = "day_sheet_close_button"
+            )
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -134,7 +145,7 @@ fun DayDetailBottomSheet(
 
             EditorialCard(
                 containerColor = if (status == DayStatus.COMPLETED) FreshLimeTint else PureWhite,
-                borderColor = if (status == DayStatus.COMPLETED) DeepForest.copy(alpha = 0.14f) else SoftBorder,
+                borderColor = if (status == DayStatus.COMPLETED) LimeAccent.copy(alpha = 0.45f) else SoftBorder,
                 contentPadding = PaddingValues(18.dp)
             ) {
                 Row(
@@ -191,6 +202,7 @@ fun DayDetailBottomSheet(
                 SecondaryActionButton(
                     text = "Close",
                     onClick = onDismiss,
+                    reducedMotion = reducedMotion,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
@@ -203,14 +215,21 @@ fun DayDetailBottomSheet(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(SavingMethod.entries) { method ->
                         val selected = method == selectedMethod
+                        val chipBg by animateColorAsState(
+                            targetValue = if (selected) SoftAquaTint else PureWhite,
+                            animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
+                            label = "day_method_bg"
+                        )
+                        val chipBorder by animateColorAsState(
+                            targetValue = if (selected) DarkTeal else SoftBorder,
+                            animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
+                            label = "day_method_border"
+                        )
                         Surface(
                             onClick = { selectedMethod = method },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selected) SoftAquaTint else PureWhite,
-                            border = BorderStroke(
-                                if (selected) 1.5.dp else 1.dp,
-                                if (selected) DarkTeal else SoftBorder
-                            ),
+                            color = chipBg,
+                            border = BorderStroke(if (selected) 1.5.dp else 1.dp, chipBorder),
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Row(
@@ -266,9 +285,13 @@ fun DayDetailBottomSheet(
                     PrimaryActionButton(
                         text = "Save Changes",
                         onClick = {
-                            onUpdateEntry(day.dateKey, selectedMethod, note)
-                            onDismiss()
+                            if (!actionCommitted) {
+                                actionCommitted = true
+                                onUpdateEntry(day.dateKey, selectedMethod, note)
+                                onDismiss()
+                            }
                         },
+                        enabled = !actionCommitted,
                         reducedMotion = reducedMotion,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -278,9 +301,14 @@ fun DayDetailBottomSheet(
                     SecondaryActionButton(
                         text = "Undo Saved Entry",
                         onClick = {
-                            onUndo(day)
-                            onDismiss()
+                            if (!actionCommitted) {
+                                actionCommitted = true
+                                onUndo(day)
+                                onDismiss()
+                            }
                         },
+                        enabled = !actionCommitted,
+                        reducedMotion = reducedMotion,
                         leadingIcon = Icons.AutoMirrored.Outlined.Undo,
                         contentColor = SubtleDestructive,
                         borderColor = SubtleDestructive.copy(alpha = 0.35f),
@@ -290,12 +318,17 @@ fun DayDetailBottomSheet(
                     )
                 } else {
                     PrimaryActionButton(
-                        text = "Mark ${ChallengeCalendar.formatInr(day.amount)} as Saved",
+                        text = "Confirm Saving · ${ChallengeCalendar.formatInr(day.amount)}",
                         onClick = {
-                            onMarkSaved(day, selectedMethod, note)
-                            onDismiss()
+                            if (!actionCommitted) {
+                                actionCommitted = true
+                                onMarkSaved(day, selectedMethod, note)
+                                onDismiss()
+                            }
                         },
+                        enabled = !actionCommitted,
                         reducedMotion = reducedMotion,
+                        highlightPulse = status == DayStatus.PENDING,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("sheet_mark_saved_button")

@@ -389,6 +389,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repository.updatePreferences { it.copy(reducedMotion = enabled) }
     }
 
+    fun dismissFirstTimeGuide() {
+        repository.updatePreferences { it.copy(guideDismissed = true) }
+    }
+
     suspend fun generateBackupJson(): String = repository.exportBackupJson()
 
     fun importBackupJson(rawJson: String) {

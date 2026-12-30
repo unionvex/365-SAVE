@@ -32,7 +32,8 @@ class PreferencesRepository(context: Context) {
             reminderMinute = prefs.getInt(KEY_REMINDER_MINUTE, 0).coerceIn(0, 59),
             milestoneAlertsEnabled = prefs.getBoolean(KEY_MILESTONE_ALERTS, true),
             completionAlertEnabled = prefs.getBoolean(KEY_COMPLETION_ALERT, true),
-            reducedMotion = prefs.getBoolean(KEY_REDUCED_MOTION, false)
+            reducedMotion = prefs.getBoolean(KEY_REDUCED_MOTION, false),
+            guideDismissed = prefs.getBoolean(KEY_GUIDE_DISMISSED, false)
         )
     } catch (e: Exception) {
         hadReadError = true
@@ -58,6 +59,7 @@ class PreferencesRepository(context: Context) {
                 putBoolean(KEY_MILESTONE_ALERTS, next.milestoneAlertsEnabled)
                 putBoolean(KEY_COMPLETION_ALERT, next.completionAlertEnabled)
                 putBoolean(KEY_REDUCED_MOTION, next.reducedMotion)
+                putBoolean(KEY_GUIDE_DISMISSED, next.guideDismissed)
             }
             _preferences.value = next
             true
@@ -87,5 +89,6 @@ class PreferencesRepository(context: Context) {
         private const val KEY_MILESTONE_ALERTS = "milestone_alerts"
         private const val KEY_COMPLETION_ALERT = "completion_alert"
         private const val KEY_REDUCED_MOTION = "reduced_motion"
+        private const val KEY_GUIDE_DISMISSED = "guide_dismissed"
     }
 }

@@ -59,11 +59,22 @@ import com.example.ui.components.PrimaryActionButton
 import com.example.ui.components.Save365LogoMark
 import com.example.ui.components.SecondaryActionButton
 import com.example.ui.components.SegmentedScaleProgressBar
+import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.FreshLime
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.GlassSurface
+import com.example.ui.theme.GlassSurfaceElevated
+import com.example.ui.theme.InkSoftGrey
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.MutedGrey
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAqua
 import com.example.ui.theme.SoftBorder
@@ -116,7 +127,7 @@ fun ShareScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmIvory),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
@@ -156,11 +167,11 @@ fun ShareScreen(
 
             // Live Card Preview matching ShareCardRenderer v2.0 Swiss-editorial layout
             item {
-                val cardBg = if (isYearEndCard) DeepForest else PureWhite
-                val cardBorder = if (isYearEndCard) DarkTeal else SoftBorder
-                val fgPrimary = if (isYearEndCard) WarmIvory else DeepForest
-                val fgSecondary = if (isYearEndCard) SoftAqua else MutedGrey
-                val track = if (isYearEndCard) DarkTeal else CreamSecondary
+                val cardBg = if (isYearEndCard) EmeraldDeep else GlassSurface
+                val cardBorder = if (isYearEndCard) GlassEmeraldRim else GlassBorder
+                val fgPrimary = InkWhite
+                val fgSecondary = if (isYearEndCard) EmeraldAccent else InkSoftGrey
+                val track = GlassSurfaceElevated
 
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -175,9 +186,9 @@ fun ShareScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Save365LogoMark(
-                            size = 50.dp,
+                            size = 54.dp,
                             variant = LogoVariant.ON_DARK,
-                            containerColor = DeepForest
+                            containerColor = EmeraldDeep
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
@@ -352,10 +363,10 @@ fun ShareScreen(
                                 checked = includeName,
                                 onCheckedChange = { includeName = it },
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = PureWhite,
-                                    checkedTrackColor = DarkTeal,
-                                    uncheckedThumbColor = MutedGrey,
-                                    uncheckedTrackColor = CreamSecondary
+                                    checkedThumbColor = ObsidianBg,
+                                    checkedTrackColor = LimeAccent,
+                                    uncheckedThumbColor = InkSoftGrey,
+                                    uncheckedTrackColor = GlassSurfaceElevated
                                 )
                             )
                         }

@@ -1,14 +1,14 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,11 +25,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Check
@@ -62,6 +66,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -79,20 +85,34 @@ import com.example.ui.MainUiState
 import com.example.ui.components.EditorialCard
 import com.example.ui.components.PillBadge
 import com.example.ui.components.PrimaryActionButton
+import com.example.ui.components.Save365EmptyState
+import com.example.ui.components.Save365ModalHeader
 import com.example.ui.components.SecondaryActionButton
 import com.example.ui.components.SegmentedScaleProgressBar
 import com.example.ui.components.savingMethodIcon
 import com.example.ui.theme.Charcoal
+import com.example.ui.theme.CharcoalBg
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
 import com.example.ui.theme.DisplaySans
+import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.FreshLime
 import com.example.ui.theme.FreshLimeTint
 import com.example.ui.theme.FutureSurface
 import com.example.ui.theme.FutureText
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.GlassSurfaceElevated
+import com.example.ui.theme.GlassSurfaceTranslucent
+import com.example.ui.theme.InkSoftGrey
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeSoftTint
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.MutedGrey
 import com.example.ui.theme.MutedText
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAquaTint
 import com.example.ui.theme.SoftBorder
@@ -121,7 +141,8 @@ fun PickNumberScreen(
     onConfirmPick: (ChallengeDay, Int, SavingMethod, String) -> Unit,
     onReplacePick: (String, Int, SavingMethod, String) -> Unit,
     onUpdatePickDetails: (String, SavingMethod, String) -> Unit,
-    onUndoPick: (Plan2RecordEntity) -> Unit
+    onUndoPick: (Plan2RecordEntity) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val stats = uiState.snapshot.stats
     val reducedMotion = uiState.preferences.reducedMotion
@@ -165,7 +186,7 @@ fun PickNumberScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmIvory),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter
     ) {
         val columnCount = when {
@@ -177,6 +198,7 @@ fun PickNumberScreen(
             numbersToShow.chunked(columnCount)
         }
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 720.dp),
@@ -445,9 +467,9 @@ fun PickNumberScreen(
                                 val selected = range == activeRange
                                 Surface(
                                     onClick = { activeRange = range },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (selected) DeepForest else Color.Transparent,
-                                    border = BorderStroke(1.dp, if (selected) DeepForest else SoftBorder),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selected) LimeAccent else GlassSurfaceTranslucent,
+                                    border = BorderStroke(1.dp, if (selected) LimeAccent else GlassBorder),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Box(
@@ -456,11 +478,12 @@ fun PickNumberScreen(
                                     ) {
                                         Text(
                                             text = range.label,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                letterSpacing = 0.sp,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                                 fontFeatureSettings = "tnum"
                                             ),
-                                            color = if (selected) WarmIvory else MutedGrey
+                                            color = if (selected) ObsidianBg else InkSoftGrey
                                         )
                                     }
                                 }
@@ -478,31 +501,31 @@ fun PickNumberScreen(
                         .padding(horizontal = 22.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    NumberLegendDot(PureWhite, SoftBorder, "Available")
-                    NumberLegendDot(SoftAquaTint, DarkTeal, "Selected")
-                    NumberLegendDot(DeepForest, null, "Saved")
-                    NumberLegendDot(FutureSurface, null, "Locked")
+                    NumberLegendDot(GlassSurfaceTranslucent, GlassBorder, "Available")
+                    NumberLegendDot(LimeSoftTint, LimeAccent, "Selected")
+                    NumberLegendDot(EmeraldDeep, GlassEmeraldRim, "Saved")
+                    NumberLegendDot(FutureSurface, GlassBorder, "Locked")
                 }
             }
 
             if (numbersToShow.isEmpty()) {
                 item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = when {
-                                cleanQuery.isNotEmpty() -> "No matching number for \"$cleanQuery\"."
-                                activeFilter == NumberFilter.SAVED -> "No numbers saved in this range yet."
-                                else -> "All numbers in this range are completed."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MutedGrey
-                        )
-                    }
+                    Save365EmptyState(
+                        icon = Icons.Outlined.Search,
+                        title = "No matching numbers",
+                        message = when {
+                            cleanQuery.isNotEmpty() -> "No matching number for \"$cleanQuery\"."
+                            activeFilter == NumberFilter.SAVED -> "No numbers saved in this range yet."
+                            else -> "All numbers in this range are completed."
+                        },
+                        actionLabel = if (cleanQuery.isNotEmpty() || activeFilter != NumberFilter.ALL || activeRange != NumberRange.ALL) "Reset Filters" else null,
+                        onAction = {
+                            searchQuery = ""
+                            activeFilter = NumberFilter.ALL
+                            activeRange = NumberRange.ALL
+                        },
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                    )
                 }
             } else {
                 items(chunkedRows, key = { row -> "row_${columnCount}_${row.first()}" }) { rowNumbers ->
@@ -605,7 +628,7 @@ fun PickNumberScreen(
     undoConfirmRecord?.let { rec ->
         AlertDialog(
             onDismissRequest = { undoConfirmRecord = null },
-            containerColor = PureWhite,
+            containerColor = CharcoalBg,
             title = {
                 Text(
                     text = "Release ₹${rec.selectedNumber}?",
@@ -637,6 +660,8 @@ fun PickNumberScreen(
     }
 }
 
+private val NumberTileShape = RoundedCornerShape(14.dp)
+
 @Composable
 private fun ArchitecturalNumberTile(
     number: Int,
@@ -647,27 +672,32 @@ private fun ArchitecturalNumberTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isSelected && !reducedMotion) 0.93f else 1f,
-        animationSpec = if (reducedMotion) tween(0) else spring(stiffness = Spring.StiffnessMedium),
+        targetValue = if ((isSelected || pressed) && !reducedMotion) MotionTokens.PRESS_SCALE_TILE else 1f,
+        animationSpec = MotionTokens.pressTween(reducedMotion),
         label = "number_tile_scale"
     )
     val bgColor = when {
-        isSaved -> DeepForest
-        isSelected -> SoftAquaTint
+        isSaved -> EmeraldDeep
+        isSelected -> LimeSoftTint
         isLocked -> FutureSurface
-        else -> PureWhite
+        else -> GlassSurfaceTranslucent
     }
     val textColor = when {
-        isSaved -> WarmIvory
-        isSelected -> DarkTeal
+        isSaved -> InkWhite
+        isSelected -> LimeAccent
         isLocked -> FutureText
-        else -> DeepForest
+        else -> InkWhite
     }
     val borderModifier = when {
-        isSelected -> Modifier.border(2.dp, DarkTeal, RoundedCornerShape(14.dp))
-        isSaved || isLocked -> Modifier
-        else -> Modifier.border(1.dp, SoftBorder, RoundedCornerShape(14.dp))
+        isSelected -> Modifier.border(2.dp, LimeAccent, NumberTileShape)
+        isSaved -> Modifier.border(1.dp, GlassEmeraldRim, NumberTileShape)
+        pressed && !isLocked -> Modifier.border(1.2.dp, LimeAccent.copy(alpha = 0.7f), NumberTileShape)
+        isLocked -> Modifier.border(0.6.dp, GlassBorder.copy(alpha = 0.55f), NumberTileShape)
+        else -> Modifier.border(1.dp, GlassBorder, NumberTileShape)
     }
     val semanticState = when {
         isSaved -> "Saved"
@@ -678,33 +708,37 @@ private fun ArchitecturalNumberTile(
 
     Box(
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .heightIn(min = 56.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(14.dp))
+            .clip(NumberTileShape)
             .background(bgColor)
             .then(borderModifier)
             .semantics {
                 contentDescription = "Rupees $number, $semanticState"
             }
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = if (isSaved) FreshLime else DarkTeal),
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true, color = if (isSaved) LimeAccent else DarkTeal),
                 role = Role.Button,
-                onClick = onClick
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
             ),
         contentAlignment = Alignment.Center
     ) {
         if (isSaved) {
-            Box(
+            Icon(
+                imageVector = Icons.Outlined.Check,
+                contentDescription = null,
+                tint = LimeAccent,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(FreshLime)
+                    .padding(4.dp)
+                    .size(11.dp)
             )
         }
         Row(
@@ -714,10 +748,10 @@ private fun ArchitecturalNumberTile(
             Text(
                 text = "₹",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 ),
-                color = textColor.copy(alpha = if (isLocked) 0.5f else 0.55f),
+                color = textColor.copy(alpha = if (isLocked) 0.55f else 0.65f),
                 modifier = Modifier.padding(top = 1.dp)
             )
             Text(
@@ -767,23 +801,27 @@ private fun NumberConfirmBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var method by remember { mutableStateOf(defaultMethod) }
     var note by remember { mutableStateOf("") }
+    var actionCommitted by remember(selectedNumber, targetDay.dateKey) { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = WarmIvory,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        containerColor = CharcoalBg,
+        scrimColor = ObsidianBg.copy(alpha = MotionTokens.MODAL_SCRIM_ALPHA),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
-            Text(
-                text = if (isReplacing) "REPLACE · DAY ${targetDay.dayOfYear}" else "CONFIRM SELECTION · DAY ${targetDay.dayOfYear}",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
-                color = DarkTeal
+            Save365ModalHeader(
+                eyebrow = if (isReplacing) "REPLACE · DAY ${targetDay.dayOfYear}" else "CONFIRM SELECTION · DAY ${targetDay.dayOfYear}",
+                eyebrowColor = DarkTeal,
+                onClose = onDismiss,
+                closeTestTag = "confirm_sheet_close_button"
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -837,11 +875,21 @@ private fun NumberConfirmBottomSheet(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(SavingMethod.entries) { m ->
                     val selected = m == method
+                    val chipBg by animateColorAsState(
+                        targetValue = if (selected) SoftAquaTint else PureWhite,
+                        animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
+                        label = "pick_method_bg"
+                    )
+                    val chipBorder by animateColorAsState(
+                        targetValue = if (selected) DarkTeal else SoftBorder,
+                        animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
+                        label = "pick_method_border"
+                    )
                     Surface(
                         onClick = { method = m },
                         shape = RoundedCornerShape(12.dp),
-                        color = if (selected) SoftAquaTint else PureWhite,
-                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) DarkTeal else SoftBorder),
+                        color = chipBg,
+                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, chipBorder),
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Row(
@@ -874,12 +922,19 @@ private fun NumberConfirmBottomSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
             PrimaryActionButton(
-                text = "Confirm Savings",
-                onClick = { onConfirm(method, note) },
+                text = "Confirm Saving",
+                onClick = {
+                    if (!actionCommitted) {
+                        actionCommitted = true
+                        onConfirm(method, note)
+                    }
+                },
+                enabled = !actionCommitted,
                 leadingIcon = Icons.Outlined.Check,
                 reducedMotion = reducedMotion,
-                containerColor = DeepForest,
-                contentColor = WarmIvory,
+                containerColor = LimeAccent,
+                contentColor = ObsidianBg,
+                highlightPulse = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("confirm_pick_savings_button")
@@ -888,6 +943,7 @@ private fun NumberConfirmBottomSheet(
             SecondaryActionButton(
                 text = "Cancel",
                 onClick = onDismiss,
+                reducedMotion = reducedMotion,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("choose_another_number_button")
@@ -914,23 +970,26 @@ private fun SavedNumberDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = WarmIvory,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        containerColor = CharcoalBg,
+        scrimColor = ObsidianBg.copy(alpha = MotionTokens.MODAL_SCRIM_ALPHA),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("DAY ${record.challengeDay} OF 365", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp), color = MutedGrey)
-                PillBadge("SAVED", backgroundColor = FreshLimeTint, contentColor = DeepForest, leadingIcon = Icons.Outlined.CheckCircle)
-            }
+            Save365ModalHeader(
+                eyebrow = "DAY ${record.challengeDay} OF 365",
+                eyebrowColor = MutedGrey,
+                badge = {
+                    PillBadge("SAVED", backgroundColor = FreshLimeTint, contentColor = LimeAccent, borderColor = LimeAccent.copy(alpha = 0.35f), leadingIcon = Icons.Outlined.CheckCircle)
+                },
+                onClose = onDismiss,
+                closeTestTag = "saved_number_close_button"
+            )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = ChallengeCalendar.formatInr(record.selectedNumber),
@@ -947,11 +1006,21 @@ private fun SavedNumberDetailSheet(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(SavingMethod.entries) { m ->
                     val selected = m == method
+                    val chipBg by animateColorAsState(
+                        targetValue = if (selected) SoftAquaTint else PureWhite,
+                        animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
+                        label = "saved_method_bg"
+                    )
+                    val chipBorder by animateColorAsState(
+                        targetValue = if (selected) DarkTeal else SoftBorder,
+                        animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
+                        label = "saved_method_border"
+                    )
                     Surface(
                         onClick = { method = m },
                         shape = RoundedCornerShape(12.dp),
-                        color = if (selected) SoftAquaTint else PureWhite,
-                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) DarkTeal else SoftBorder),
+                        color = chipBg,
+                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, chipBorder),
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Row(
@@ -987,7 +1056,8 @@ private fun SavedNumberDetailSheet(
                 text = "Save Changes",
                 onClick = { onSaveNote(method, note) },
                 reducedMotion = reducedMotion,
-                containerColor = DeepForest,
+                containerColor = LimeAccent,
+                contentColor = ObsidianBg,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -995,12 +1065,14 @@ private fun SavedNumberDetailSheet(
                 SecondaryActionButton(
                     text = "Change #",
                     onClick = onRequestChangeNumber,
+                    reducedMotion = reducedMotion,
                     leadingIcon = Icons.Outlined.SwapHoriz,
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryActionButton(
                     text = "Undo",
                     onClick = onRequestUndo,
+                    reducedMotion = reducedMotion,
                     leadingIcon = Icons.AutoMirrored.Outlined.Undo,
                     contentColor = SubtleDestructive,
                     borderColor = SubtleDestructive.copy(alpha = 0.35f),
@@ -1022,23 +1094,26 @@ private fun PreChallengeNumberSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = WarmIvory,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        containerColor = CharcoalBg,
+        scrimColor = ObsidianBg.copy(alpha = MotionTokens.MODAL_SCRIM_ALPHA),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("PREVIEW ONLY · LOCKED", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp), color = MutedGrey)
-                Icon(Icons.Outlined.LockClock, contentDescription = null, tint = MutedGrey, modifier = Modifier.size(20.dp))
-            }
+            Save365ModalHeader(
+                eyebrow = "PREVIEW ONLY · LOCKED",
+                eyebrowColor = MutedGrey,
+                badge = {
+                    Icon(Icons.Outlined.LockClock, contentDescription = null, tint = MutedGrey, modifier = Modifier.size(18.dp))
+                },
+                onClose = onDismiss,
+                closeTestTag = "preview_sheet_close_button"
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = ChallengeCalendar.formatInr(number),

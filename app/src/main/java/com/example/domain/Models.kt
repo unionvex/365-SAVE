@@ -214,5 +214,6 @@ data class AppPreferences(
     val reminderMinute: Int = 0,
     val milestoneAlertsEnabled: Boolean = true,
     val completionAlertEnabled: Boolean = true,
-    val reducedMotion: Boolean = false
+    val reducedMotion: Boolean = false,
+    val guideDismissed: Boolean = false
 )

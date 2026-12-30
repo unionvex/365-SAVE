@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
 import com.example.ui.theme.DisplaySans
+import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.FreshLime
+import com.example.ui.theme.InkWhite
 import com.example.ui.theme.MutedGrey
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAqua
@@ -125,9 +127,9 @@ private fun DrawScope.drawArchitecturalSMark(
 fun Save365LogoMark(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    variant: LogoVariant = LogoVariant.COMPACT_ICON,
-    containerColor: Color = if (variant == LogoVariant.ON_LIGHT) WarmIvory else DeepForest,
-    monochromeColor: Color = DeepForest
+    variant: LogoVariant = LogoVariant.ON_DARK,
+    containerColor: Color = EmeraldDeep,
+    monochromeColor: Color = InkWhite
 ) {
     val corner = (size.value * 0.27f).dp
     Box(
@@ -153,14 +155,14 @@ fun Save365LogoMark(
 fun Save365Wordmark(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    symbolSize: Dp = 36.dp,
-    darkSurface: Boolean = false
+    symbolSize: Dp = 40.dp,
+    darkSurface: Boolean = true
 ) {
-    val titleColor = if (darkSurface) WarmIvory else DeepForest
-    val accentColor = if (darkSurface) SoftAqua else DarkTeal
-    val subtitleColor = if (darkSurface) SoftAqua.copy(alpha = 0.8f) else MutedGrey
-    val markVariant = if (darkSurface) LogoVariant.ON_DARK else LogoVariant.COMPACT_ICON
-    val markContainer = if (darkSurface) DarkTeal else DeepForest
+    val titleColor = InkWhite
+    val accentColor = DarkTeal
+    val subtitleColor = MutedGrey
+    val markVariant = LogoVariant.ON_DARK
+    val markContainer = EmeraldDeep
 
     Row(
         modifier = modifier,
@@ -171,7 +173,7 @@ fun Save365Wordmark(
             variant = markVariant,
             containerColor = markContainer
         )
-        Spacer(modifier = Modifier.width(11.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column {
             Text(
                 text = buildAnnotatedString {
@@ -179,7 +181,7 @@ fun Save365Wordmark(
                         SpanStyle(
                             fontFamily = DisplaySans,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.5.sp,
+                            fontSize = 18.sp,
                             letterSpacing = (-0.4).sp,
                             color = titleColor
                         )
@@ -189,22 +191,22 @@ fun Save365Wordmark(
                     pushStyle(
                         SpanStyle(
                             fontFamily = DisplaySans,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            letterSpacing = 2.0.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            letterSpacing = 1.8.sp,
                             color = accentColor
                         )
                     )
                     append("SAVE")
                     pop()
                 },
-                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.35.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.25.sp),
                     color = subtitleColor
                 )
             }

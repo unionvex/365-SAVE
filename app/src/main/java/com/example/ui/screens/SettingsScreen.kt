@@ -22,7 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Animation
@@ -77,16 +81,22 @@ import com.example.notifications.ReminderReceiver
 import com.example.ui.MainUiState
 import com.example.ui.components.EditorialCard
 import com.example.ui.components.PrimaryActionButton
+import com.example.ui.components.Save365ModalHeader
 import com.example.ui.components.Save365Wordmark
 import com.example.ui.components.SecondaryActionButton
 import com.example.ui.components.savingMethodIcon
+import com.example.ui.theme.CharcoalBg
 import com.example.ui.theme.CreamBg
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DeepForest
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassSurfaceElevated
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LineBorder
 import com.example.ui.theme.MutedBg
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SageDark
 import com.example.ui.theme.SageSoft
@@ -112,7 +122,8 @@ fun SettingsScreen(
     onResetChallenge: () -> Unit,
     onClearAllData: () -> Unit,
     onSwitchPlan: (com.example.domain.SavingPlan) -> Unit,
-    onFeedback: (String) -> Unit
+    onFeedback: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -205,10 +216,11 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreamBg),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
@@ -353,7 +365,8 @@ fun SettingsScreen(
                         title = "Reduced motion",
                         subtitle = "Minimize transitions and counter animations",
                         checked = prefs.reducedMotion,
-                        onCheckedChange = onUpdateReducedMotion
+                        onCheckedChange = onUpdateReducedMotion,
+                        switchTestTag = "settings_reduced_motion_switch"
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -460,7 +473,7 @@ fun SettingsScreen(
         var draft by remember { mutableStateOf(prefs.displayName) }
         AlertDialog(
             onDismissRequest = { showNameDialog = false },
-            containerColor = PureWhite,
+            containerColor = CharcoalBg,
             title = { Text("Display name", style = MaterialTheme.typography.headlineMedium, color = InkPrimary) },
             text = {
                 OutlinedTextField(
@@ -584,7 +597,7 @@ fun SettingsScreen(
         }
         AlertDialog(
             onDismissRequest = { showSwitchPlanDialog = false },
-            containerColor = PureWhite,
+            containerColor = CharcoalBg,
             title = {
                 Text(
                     text = "Switch to ${targetPlan.numberLabel}?",
@@ -671,7 +684,7 @@ fun SettingsScreen(
     if (showResetConfirm) {
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
-            containerColor = PureWhite,
+            containerColor = CharcoalBg,
             title = { Text("Reset ${prefs.selectedPlan.shortTitle}?", style = MaterialTheme.typography.headlineMedium, color = InkPrimary) },
             text = {
                 Text(
@@ -699,7 +712,7 @@ fun SettingsScreen(
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            containerColor = PureWhite,
+            containerColor = CharcoalBg,
             title = { Text("Clear all local data?", style = MaterialTheme.typography.headlineMedium, color = InkPrimary) },
             text = {
                 Text(
@@ -727,7 +740,7 @@ fun SettingsScreen(
     pendingImportJson?.let { raw ->
         AlertDialog(
             onDismissRequest = { pendingImportJson = null },
-            containerColor = PureWhite,
+            containerColor = CharcoalBg,
             title = { Text("Restore backup?", style = MaterialTheme.typography.headlineMedium, color = InkPrimary) },
             text = {
                 Text(
@@ -818,12 +831,14 @@ private fun SettingsToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    switchTestTag: String? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
+            .clickable { onCheckedChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -842,12 +857,13 @@ private fun SettingsToggleRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = PureWhite,
-                checkedTrackColor = SageDark,
+                checkedThumbColor = ObsidianBg,
+                checkedTrackColor = LimeAccent,
                 uncheckedThumbColor = InkSecondary,
-                uncheckedTrackColor = CreamSecondary,
-                uncheckedBorderColor = LineBorder
+                uncheckedTrackColor = GlassSurfaceElevated,
+                uncheckedBorderColor = GlassBorder
             )
         )
     }
@@ -860,16 +876,30 @@ private fun SimpleInfoDialog(
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        EditorialCard(contentPadding = PaddingValues(22.dp)) {
-            Text(text = title, style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(text = body, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
-            Spacer(modifier = Modifier.height(18.dp))
-            SecondaryActionButton(
-                text = "Close",
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
-            )
+        EditorialCard(contentPadding = PaddingValues(horizontal = 22.dp, vertical = 16.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Save365ModalHeader(
+                    eyebrow = "INFORMATION",
+                    eyebrowColor = SageDark,
+                    onClose = onDismiss,
+                    closeTestTag = "info_dialog_close_button"
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(text = title, style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(text = body, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+                Spacer(modifier = Modifier.height(18.dp))
+                SecondaryActionButton(
+                    text = "Close",
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+            }
         }
     }
 }

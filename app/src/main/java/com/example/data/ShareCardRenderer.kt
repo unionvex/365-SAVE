@@ -29,15 +29,15 @@ object ShareCardRenderer {
         val bitmap = createBitmap(CARD_W, CARD_H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Exact v2.0 palette (flat, gradient-free)
-        val bgColor = if (isYearEndCard) 0xFF123B35.toInt() else 0xFFF6F5EF.toInt()
-        val cardColor = if (isYearEndCard) 0xFF176B65.toInt() else 0xFFFFFFFF.toInt()
-        val borderColor = if (isYearEndCard) 0xFF2A847D.toInt() else 0xFFE6E5DD.toInt()
-        val textPrimary = if (isYearEndCard) 0xFFF6F5EF.toInt() else 0xFF183D38.toInt()
-        val textSecondary = if (isYearEndCard) 0xFFB8E4DB.toInt() else 0xFF858D87.toInt()
-        val accent = 0xFFC8DE55.toInt()
-        val track = if (isYearEndCard) 0xFF123B35.toInt() else 0xFFECEBE4.toInt()
-        val tickColor = if (isYearEndCard) 0xFF176B65.toInt() else 0xFFFFFFFF.toInt()
+        // Liquid Glass Black palette matching the app UI
+        val bgColor = 0xFF070908.toInt()
+        val cardColor = if (isYearEndCard) 0xFF0F2921.toInt() else 0xFF141A18.toInt()
+        val borderColor = if (isYearEndCard) 0xFF34D399.toInt() else 0xFF2B3531.toInt()
+        val textPrimary = 0xFFF5F8F6.toInt()
+        val textSecondary = if (isYearEndCard) 0xFF34D399.toInt() else 0xFFA6B2AC.toInt()
+        val accent = 0xFFB8F255.toInt()
+        val track = 0xFF1B2320.toInt()
+        val tickColor = cardColor
 
         canvas.drawColor(bgColor)
 
@@ -62,7 +62,7 @@ object ShareCardRenderer {
         val tileTop = 148f
         val tileRect = RectF(tileLeft, tileTop, tileLeft + tileSize, tileTop + tileSize)
         val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF123B35.toInt()
+            color = 0xFF0F2921.toInt()
         }
         canvas.drawRoundRect(tileRect, tileSize * 0.27f, tileSize * 0.27f, tilePaint)
 

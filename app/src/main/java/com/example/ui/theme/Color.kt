@@ -2,40 +2,73 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// 365 SAVE — Version 2.0 Swiss-Editorial Fintech Palette (gradient-free UI)
-val WarmIvory = Color(0xFFF6F5EF)
-val CreamSecondary = Color(0xFFECEBE3)
-val PureWhite = Color(0xFFFFFFFF)
-val DeepForest = Color(0xFF123B35)
-val DarkTeal = Color(0xFF176B65)       // Rich Teal (secondary brand)
-val FreshTeal = Color(0xFF3E9A93)      // Harmonized mid teal for secondary marks
-val SoftAqua = Color(0xFFB8E4DB)
-val SoftAquaTint = Color(0xFFE8F4F1)
-val FreshLime = Color(0xFFC8DE55)
-val FreshLimeTint = Color(0xFFF3F7DE)
-val MutedLavender = Color(0xFFBBA9D0)
-val MutedLavenderTint = Color(0xFFF2EFF6)
-val SoftCoral = Color(0xFFE98E81)
-val SoftCoralTint = Color(0xFFFCEEEB)
-val Charcoal = Color(0xFF183D38)       // Primary text (Deep Forest Ink)
-val MutedGrey = Color(0xFF858D87)      // Secondary text
-val MutedText = Color(0xFFA2A8A1)      // Muted tertiary text
-val SoftBorder = Color(0xFFE6E5DD)     // Subtle warm grey hairline
+// 365 SAVE — Liquid Glass Black Design System
+// Deep obsidian canvas, translucent frosted dark glass planes, crisp white ink,
+// soft grey secondary copy, and restrained emerald/lime accent highlights.
+val ObsidianBg = Color(0xFF070908)
+val CharcoalBg = Color(0xFF0D1110)
+val GlassSurface = Color(0xFF141A18)
+val GlassSurfaceTranslucent = Color(0xCC141B19)      // ~80% frosted dark glass
+val GlassSurfaceElevated = Color(0xFF1B2320)
+val GlassNavBg = Color(0xE60B0F0E)                   // ~90% dark glass nav bar
+val GlassBorder = Color(0x24FFFFFF)                  // Subtle white rim highlight
+val GlassBorderStrong = Color(0x3DFFFFFF)
+val GlassEmeraldRim = Color(0x5534D399)              // Subtle emerald edge on focused cards
 
-// Semantic state tones harmonized with the brand system
-val MissedSurface = Color(0xFFF8E8E5)
-val MissedText = Color(0xFFA24D41)
-val FutureSurface = Color(0xFFF0EFE8)
-val FutureText = Color(0xFF9EA49E)
-val SubtleDestructive = Color(0xFFB14F43)
-val SubtleDestructiveSurface = Color(0xFFFCEEEB)
+val InkWhite = Color(0xFFF5F8F6)                     // High-contrast primary text
+val InkSoftGrey = Color(0xFFA6B2AC)                  // Readable secondary text
+val InkMuted = Color(0xFF7D8983)                     // Tertiary labels (accessible on #0D1110)
 
-// Semantic aliases mapping cleanly to existing references across modules
-val CreamBg = WarmIvory
-val SageDark = DarkTeal
+val EmeraldAccent = Color(0xFF34D399)                // Primary luminous emerald
+val EmeraldSoftTint = Color(0x2234D399)              // Subtle emerald glass wash
+val EmeraldDeep = Color(0xFF0F2921)                  // Deep emerald plate
+val LimeAccent = Color(0xFFB8F255)                   // High-visibility CTA accent
+val LimeSoftTint = Color(0x20B8F255)
+val AquaHighlight = Color(0xFF9DEBD8)
+
+val MissedGlassSurface = Color(0x28F07C6E)
+val MissedGlassText = Color(0xFFFFA59A)
+val FutureGlassSurface = Color(0xFF111614)
+val FutureGlassText = Color(0xFF6B7670)
+val DangerAccent = Color(0xFFF27D72)
+val DangerSurface = Color(0x24F27D72)
+
+val SoftLavender = Color(0xFFC5B6E2)
+
+// Semantic design tokens mapped cleanly for existing components across the app
+// so every screen consistently renders in the Liquid Glass Black theme.
+val WarmIvory = ObsidianBg                           // Main page canvas (deep black)
+val CreamSecondary = GlassSurfaceElevated            // Subtle control tracks & chips
+val PureWhite = GlassSurface                         // Card surface (dark glass)
+val DeepForest = InkWhite                            // Primary headings & high-contrast ink
+val DarkTeal = EmeraldAccent                         // Interactive emerald accent
+val FreshTeal = Color(0xFF28B485)                    // Harmonized mid emerald
+val SoftAqua = AquaHighlight
+val SoftAquaTint = EmeraldSoftTint
+val FreshLime = LimeAccent                           // Highlight / primary CTA accent
+val FreshLimeTint = LimeSoftTint
+val MutedLavender = SoftLavender
+val MutedLavenderTint = Color(0x20C5B6E2)
+val SoftCoral = Color(0xFFF28B7E)
+val SoftCoralTint = Color(0x24F28B7E)
+val Charcoal = InkWhite                              // Primary body ink
+val MutedGrey = InkSoftGrey                          // Secondary body ink
+val MutedText = InkMuted                             // Tertiary label ink
+val SoftBorder = GlassBorder                         // Translucent hairline rim
+
+val MissedSurface = MissedGlassSurface
+val MissedText = MissedGlassText
+val FutureSurface = FutureGlassSurface
+val FutureText = FutureGlassText
+val SubtleDestructive = DangerAccent
+val SubtleDestructiveSurface = DangerSurface
+
+// Legacy aliases used in SettingsScreen
+val CreamBg = ObsidianBg
+val SageDark = EmeraldAccent
 val SagePrimary = FreshTeal
-val SageSoft = SoftAquaTint
-val InkPrimary = Charcoal
-val InkSecondary = MutedGrey
-val LineBorder = SoftBorder
-val MutedBg = CreamSecondary
+val SageSoft = EmeraldSoftTint
+val InkPrimary = InkWhite
+val InkSecondary = InkSoftGrey
+val LineBorder = GlassBorder
+val MutedBg = GlassSurfaceElevated

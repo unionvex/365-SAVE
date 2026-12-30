@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -56,13 +57,23 @@ import com.example.ui.components.EditorialCard
 import com.example.ui.components.FlatProgressBar
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.FreshLime
 import com.example.ui.theme.FreshLimeTint
 import com.example.ui.theme.FutureSurface
 import com.example.ui.theme.FutureText
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.GlassSurfaceTranslucent
+import com.example.ui.theme.InkSoftGrey
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeSoftTint
 import com.example.ui.theme.MissedSurface
 import com.example.ui.theme.MissedText
 import com.example.ui.theme.MutedGrey
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftBorder
 import com.example.ui.theme.WarmIvory
@@ -72,7 +83,8 @@ fun CalendarScreen(
     uiState: MainUiState,
     selectedMonth: Int,
     onSelectMonth: (Int) -> Unit,
-    onDayClick: (ChallengeDay) -> Unit
+    onDayClick: (ChallengeDay) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val monthListState = rememberLazyListState()
     val reducedMotion = uiState.preferences.reducedMotion
@@ -92,10 +104,11 @@ fun CalendarScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmIvory),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
@@ -129,9 +142,9 @@ fun CalendarScreen(
                         val active = month == selectedMonth
                         Surface(
                             onClick = { onSelectMonth(month) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (active) DeepForest else PureWhite,
-                            border = BorderStroke(1.dp, if (active) DeepForest else SoftBorder),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (active) LimeAccent else GlassSurfaceTranslucent,
+                            border = BorderStroke(1.dp, if (active) LimeAccent else GlassBorder),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .testTag("month_chip_$month")
@@ -142,8 +155,10 @@ fun CalendarScreen(
                             ) {
                                 Text(
                                     text = ChallengeCalendar.monthShortName(month),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (active) PureWhite else DeepForest
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (active) ObsidianBg else InkWhite
                                 )
                             }
                         }
@@ -282,10 +297,10 @@ fun CalendarScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LegendItem(color = DeepForest, label = "Saved")
-                    LegendItem(color = FreshLimeTint, borderColor = DeepForest, label = "Today")
+                    LegendItem(color = EmeraldDeep, borderColor = GlassEmeraldRim, label = "Saved")
+                    LegendItem(color = LimeSoftTint, borderColor = LimeAccent, label = "Today")
                     LegendItem(color = MissedSurface, label = "Missed")
-                    LegendItem(color = FutureSurface, borderColor = SoftBorder, label = "Future")
+                    LegendItem(color = FutureSurface, borderColor = GlassBorder, label = "Future")
                 }
             }
 
@@ -314,36 +329,37 @@ private fun CalendarDayCell(
     modifier: Modifier = Modifier
 ) {
     val bgColor = when {
-        status == DayStatus.COMPLETED -> DeepForest
-        isToday -> FreshLimeTint
+        status == DayStatus.COMPLETED -> EmeraldDeep
+        isToday -> LimeSoftTint
         status == DayStatus.MISSED -> MissedSurface
         else -> FutureSurface
     }
     val dateTextColor = when {
-        status == DayStatus.COMPLETED -> WarmIvory
-        isToday -> DeepForest
+        status == DayStatus.COMPLETED -> InkWhite
+        isToday -> InkWhite
         status == DayStatus.MISSED -> MissedText
         else -> FutureText
     }
     val amountTextColor = when {
-        status == DayStatus.COMPLETED -> FreshLime
-        isToday -> DarkTeal
+        status == DayStatus.COMPLETED -> LimeAccent
+        isToday -> LimeAccent
         status == DayStatus.MISSED -> MissedText
-        else -> FutureText
+        else -> InkSoftGrey.copy(alpha = 0.72f)
     }
     val border = when {
-        isToday -> BorderStroke(1.8.dp, if (status == DayStatus.COMPLETED) FreshLime else DeepForest)
-        status == DayStatus.FUTURE -> BorderStroke(0.5.dp, SoftBorder)
+        isToday -> BorderStroke(1.6.dp, LimeAccent)
+        status == DayStatus.COMPLETED -> BorderStroke(1.dp, GlassEmeraldRim)
+        status == DayStatus.FUTURE -> BorderStroke(0.6.dp, GlassBorder)
         else -> null
     }
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(11.dp),
+        shape = RoundedCornerShape(12.dp),
         color = bgColor,
         border = border,
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .heightIn(min = 56.dp)
             .testTag("calendar_day_${day.dateKey}")
     ) {
         Column(
@@ -354,7 +370,7 @@ private fun CalendarDayCell(
             Text(
                 text = "${day.dayOfMonth}",
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = if (isToday || status == DayStatus.COMPLETED) FontWeight.Bold else FontWeight.Medium,
                     fontFeatureSettings = "tnum"
                 ),
@@ -364,7 +380,7 @@ private fun CalendarDayCell(
             Text(
                 text = "₹${day.amount}",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.5.sp,
+                    fontSize = 10.5.sp,
                     fontFeatureSettings = "tnum"
                 ),
                 color = amountTextColor,

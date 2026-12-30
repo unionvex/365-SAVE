@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -71,24 +73,39 @@ import com.example.domain.DayStatus
 import com.example.domain.MonthSummary
 import com.example.domain.SavingPlan
 import com.example.ui.MainUiState
+import com.example.ui.components.AnimatedInrText
+import com.example.ui.components.AnimatedProgressRing
 import com.example.ui.components.EditorialCard
 import com.example.ui.components.FlatProgressBar
+import com.example.ui.components.LiquidGlassHeroCard
 import com.example.ui.components.PillBadge
 import com.example.ui.components.SecondaryActionButton
 import com.example.ui.components.SectionHeader
-import com.example.ui.components.SegmentedScaleProgressBar
 import com.example.ui.theme.Charcoal
+import com.example.ui.theme.CharcoalBg
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
+import com.example.ui.theme.DisplaySans
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.FreshLime
 import com.example.ui.theme.FreshLimeTint
 import com.example.ui.theme.FreshTeal
 import com.example.ui.theme.FutureSurface
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.GlassSurfaceElevated
+import com.example.ui.theme.GlassSurfaceTranslucent
+import com.example.ui.theme.InkSoftGrey
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeSoftTint
 import com.example.ui.theme.MissedSurface
 import com.example.ui.theme.MutedGrey
 import com.example.ui.theme.MutedLavender
 import com.example.ui.theme.MutedText
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAqua
 import com.example.ui.theme.SoftAquaTint
@@ -105,7 +122,8 @@ fun JourneyScreen(
     onOpenShare: () -> Unit,
     onOpenDayDetail: (ChallengeDay) -> Unit,
     onJumpToCalendarMonth: (Int) -> Unit,
-    onPickForPastDay: (ChallengeDay) -> Unit
+    onPickForPastDay: (ChallengeDay) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val stats = uiState.snapshot.stats
     val isPlan2 = uiState.activePlan == SavingPlan.PICK_ANY_NUMBER
@@ -149,10 +167,11 @@ fun JourneyScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmIvory),
+            .background(Color.Transparent),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
@@ -176,59 +195,63 @@ fun JourneyScreen(
                 }
             }
 
-            // Distinctive Deep Forest Journal Plate (single bold dark anchor on the screen)
+            // Liquid Glass Journal Hero Card with Animated Progress Ring
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    color = DeepForest
-                ) {
+                LiquidGlassHeroCard(accentRim = true, cornerRadius = 26) {
                     Column(modifier = Modifier.padding(22.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
+                            AnimatedProgressRing(
+                                progress = stats.progressFraction,
+                                reducedMotion = reducedMotion,
+                                size = 114.dp,
+                                strokeWidth = 10.dp,
+                                trackColor = GlassSurfaceElevated,
+                                progressColor = LimeAccent,
+                                secondaryRingColor = GlassBorder
+                            ) {
+                                Text(
+                                    text = ChallengeCalendar.formatPercent(stats.progressPercent),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = DisplaySans,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = InkWhite
+                                )
+                            }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "CUMULATIVE TOTAL",
                                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
-                                    color = SoftAqua
+                                    color = EmeraldAccent
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                AnimatedInrText(
+                                    amount = stats.totalSaved,
+                                    reducedMotion = reducedMotion,
+                                    style = MaterialTheme.typography.displayMedium.copy(
+                                        fontSize = 34.sp,
+                                        lineHeight = 38.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = InkWhite
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = ChallengeCalendar.formatInr(stats.totalSaved),
-                                    style = MaterialTheme.typography.displayLarge.copy(
-                                        fontSize = 38.sp,
-                                        lineHeight = 42.sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = WarmIvory
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "of ${ChallengeCalendar.formatInr(stats.totalTarget)} · ${ChallengeCalendar.formatPercent(stats.progressPercent)}",
+                                    text = "of ${ChallengeCalendar.formatInr(stats.totalTarget)}",
                                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                    color = SoftAqua.copy(alpha = 0.8f)
+                                    color = InkSoftGrey
                                 )
                             }
-                            PillBadge(
-                                text = uiState.preferences.savingMethod.shortTitle.uppercase(),
-                                backgroundColor = DarkTeal,
-                                contentColor = WarmIvory
-                            )
                         }
 
                         Spacer(modifier = Modifier.height(18.dp))
-                        SegmentedScaleProgressBar(
-                            progress = stats.progressFraction,
-                            reducedMotion = reducedMotion,
-                            height = 8.dp,
-                            trackColor = DarkTeal,
-                            fillColor = FreshLime,
-                            tickColor = DeepForest
-                        )
-                        Spacer(modifier = Modifier.height(18.dp))
+                        HorizontalDivider(thickness = 1.dp, color = GlassBorder)
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -277,46 +300,7 @@ fun JourneyScreen(
                 }
             }
 
-            // Open-Air Savings Growth Curve (directly on Warm Ivory canvas — no card wrapper!)
-            item {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(thickness = 1.dp, color = SoftBorder)
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "GROWTH TRAJECTORY",
-                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-                                color = MutedGrey
-                            )
-                            Text(
-                                text = "Path to ₹66,795",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = DeepForest
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            InlineLegendDot(DarkTeal, "Actual")
-                            InlineLegendDot(MutedLavender, if (isPlan2) "Pace" else "Plan")
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    JourneyGrowthSparkChart(points = uiState.snapshot.cumulativePoints)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Jan (₹0)", style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MutedText)
-                        Text("Jun", style = MaterialTheme.typography.labelSmall, color = MutedText)
-                        Text("Dec (₹66,795)", style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MutedText)
-                    }
-                }
-            }
+
 
             // Framed Artifact White Card: 365-Day / 365-Number Completion Map
             item {
@@ -610,12 +594,12 @@ private fun JourneyMiniStat(label: String, value: String) {
                 fontWeight = FontWeight.Bold,
                 fontFeatureSettings = "tnum"
             ),
-            color = WarmIvory
+            color = InkWhite
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = SoftAqua.copy(alpha = 0.78f)
+            color = InkSoftGrey
         )
     }
 }
@@ -631,9 +615,9 @@ private fun JournalActionButton(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = if (accent) DarkTeal else PureWhite,
-        border = if (accent) null else BorderStroke(1.dp, SoftBorder),
-        modifier = modifier.heightIn(min = 48.dp)
+        color = if (accent) LimeAccent else GlassSurfaceTranslucent,
+        border = if (accent) BorderStroke(1.dp, LimeAccent) else BorderStroke(1.dp, GlassBorder),
+        modifier = modifier.heightIn(min = 50.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
@@ -643,34 +627,20 @@ private fun JournalActionButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (accent) FreshLime else DarkTeal,
-                modifier = Modifier.size(16.dp)
+                tint = if (accent) ObsidianBg else EmeraldAccent,
+                modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 0.sp
                 ),
-                color = if (accent) WarmIvory else DeepForest,
+                color = if (accent) ObsidianBg else InkWhite,
                 maxLines = 1
             )
         }
-    }
-}
-
-@Composable
-private fun InlineLegendDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MutedGrey)
     }
 }
 
@@ -742,76 +712,7 @@ private fun MonthlyLedgerRow(
     }
 }
 
-@Composable
-private fun JourneyGrowthSparkChart(points: List<CumulativePoint>) {
-    val maxVal = ChallengeCalendar.TOTAL_TARGET.toFloat()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(144.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier
-                .width(42.dp)
-                .fillMaxSize()
-                .padding(vertical = 2.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.End
-        ) {
-            Text("₹66.8k", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontFeatureSettings = "tnum"), color = MutedText, maxLines = 1)
-            Text("₹33.4k", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontFeatureSettings = "tnum"), color = MutedText, maxLines = 1)
-            Text("₹0", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, fontFeatureSettings = "tnum"), color = MutedText, maxLines = 1)
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Canvas(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxSize()
-        ) {
-            if (points.isEmpty()) return@Canvas
-            val padTop = 6.dp.toPx()
-            val padBottom = 6.dp.toPx()
-            val chartH = size.height - padTop - padBottom
 
-            listOf(0f, 0.5f, 1f).forEach { fraction ->
-                val y = padTop + chartH * (1f - fraction)
-                drawLine(
-                    color = SoftBorder,
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = if (fraction > 0f) PathEffect.dashPathEffect(floatArrayOf(8f, 8f)) else null
-                )
-            }
-
-            val targetPath = Path().apply { moveTo(0f, padTop + chartH) }
-            val actualPath = Path().apply { moveTo(0f, padTop + chartH) }
-            val stepX = size.width / points.size.toFloat()
-
-            points.forEachIndexed { idx, p ->
-                val x = (idx + 1) * stepX
-                targetPath.lineTo(x, padTop + chartH * (1f - p.targetCumulative / maxVal))
-                actualPath.lineTo(x, padTop + chartH * (1f - p.actualCumulative / maxVal))
-            }
-
-            drawPath(
-                path = targetPath,
-                color = MutedLavender,
-                style = Stroke(
-                    width = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-                )
-            )
-            drawPath(
-                path = actualPath,
-                color = DarkTeal,
-                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
-            )
-        }
-    }
-}
 
 private data class ActivityHistoryEntry(
     val dateKey: String,
@@ -883,7 +784,7 @@ private fun Full365JourneyMap(
             )
             if (day.date == today) {
                 drawRoundRect(
-                    color = DeepForest,
+                    color = LimeAccent,
                     topLeft = Offset(x, y),
                     size = Size(side, side),
                     cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
@@ -947,7 +848,7 @@ private fun Full365NumberMap(
             )
             if (selectedNumber == num) {
                 drawRoundRect(
-                    color = DeepForest,
+                    color = LimeAccent,
                     topLeft = Offset(x, y),
                     size = Size(side, side),
                     cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
@@ -973,8 +874,8 @@ private fun MapLegendDot(
                 .background(color)
                 .then(
                     when {
-                        todayOutline -> Modifier.border(1.5.dp, DeepForest, RoundedCornerShape(2.dp))
-                        border -> Modifier.border(0.75.dp, SoftBorder, RoundedCornerShape(2.dp))
+                        todayOutline -> Modifier.border(1.5.dp, LimeAccent, RoundedCornerShape(2.dp))
+                        border -> Modifier.border(0.75.dp, GlassBorder, RoundedCornerShape(2.dp))
                         else -> Modifier
                     }
                 )
@@ -1007,14 +908,14 @@ private fun MilestoneTimelineRow(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(if (unlocked) DeepForest else CreamSecondary)
-                    .border(1.dp, if (unlocked) DeepForest else SoftBorder, CircleShape),
+                    .background(if (unlocked) EmeraldDeep else CreamSecondary)
+                    .border(1.dp, if (unlocked) GlassEmeraldRim else SoftBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (unlocked) Icons.Outlined.Check else Icons.Outlined.Lock,
                     contentDescription = if (unlocked) "Unlocked" else "Locked",
-                    tint = if (unlocked) FreshLime else MutedGrey,
+                    tint = if (unlocked) LimeAccent else MutedGrey,
                     modifier = Modifier.size(12.dp)
                 )
             }
@@ -1083,8 +984,8 @@ private fun MonthHistoryBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = WarmIvory,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        containerColor = CharcoalBg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
@@ -1153,8 +1054,8 @@ private fun MonthHistoryBottomSheet(
                     Surface(
                         onClick = { onSelectDay(day) },
                         shape = RoundedCornerShape(12.dp),
-                        color = PureWhite,
-                        border = BorderStroke(1.dp, if (status == DayStatus.COMPLETED) DarkTeal else SoftBorder)
+                        color = GlassSurfaceTranslucent,
+                        border = BorderStroke(1.dp, if (status == DayStatus.COMPLETED) GlassEmeraldRim else GlassBorder)
                     ) {
                         Row(
                             modifier = Modifier

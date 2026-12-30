@@ -8,9 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,8 +36,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
@@ -46,10 +48,13 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -77,11 +82,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -94,11 +103,33 @@ import com.example.ui.MainUiState
 import com.example.ui.MainViewModel
 import com.example.ui.components.DayDetailBottomSheet
 import com.example.ui.components.EditorialCard
+import com.example.ui.components.LiquidGlassBackdrop
 import com.example.ui.components.LogoVariant
 import com.example.ui.components.PrimaryActionButton
 import com.example.ui.components.Save365LogoMark
+import com.example.ui.components.Save365ModalHeader
+import com.example.ui.components.Save365SplashScreen
 import com.example.ui.components.SavingCelebrationDialog
+import com.example.ui.components.pressableFeedback
+import com.example.ui.theme.CharcoalBg
+import com.example.ui.theme.DarkTeal
+import com.example.ui.theme.DeepForest
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.EmeraldSoftTint
+import com.example.ui.theme.FreshLime
+import com.example.ui.theme.FreshLimeTint
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.GlassNavBg
+import com.example.ui.theme.InkSoftGrey
+import com.example.ui.theme.InkWhite
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.MutedGrey
+import com.example.ui.theme.ObsidianBg
+import com.example.ui.theme.Save365Theme
+import com.example.ui.theme.SoftBorder
+import com.example.ui.theme.SoftCoral
 import com.example.ui.screens.AchievementsScreen
 import com.example.ui.screens.CalendarScreen
 import com.example.ui.screens.HomeScreen
@@ -108,16 +139,6 @@ import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PickNumberScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.ShareScreen
-import com.example.ui.theme.DarkTeal
-import com.example.ui.theme.DeepForest
-import com.example.ui.theme.FreshLime
-import com.example.ui.theme.FreshLimeTint
-import com.example.ui.theme.MutedGrey
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.Save365Theme
-import com.example.ui.theme.SoftAquaTint
-import com.example.ui.theme.SoftBorder
-import com.example.ui.theme.WarmIvory
 
 private enum class MainTab(val testTag: String) {
     HOME("nav_home"),
@@ -139,14 +160,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT
-            )
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
             Save365Theme {
@@ -183,14 +198,7 @@ private fun Save365App(viewModel: MainViewModel) {
     }
 
     if (!uiState.isReady) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(WarmIvory),
-            contentAlignment = Alignment.Center
-        ) {
-            Save365LogoMark(size = 56.dp, variant = LogoVariant.COMPACT_ICON)
-        }
+        Save365SplashScreen(reducedMotion = uiState.preferences.reducedMotion)
         return
     }
 
@@ -218,12 +226,42 @@ private fun Save365App(viewModel: MainViewModel) {
     }
 
     if (celebrationEvent == null) newlyUnlocked?.let { achievement ->
+        val modalEntrance = remember(achievement) { Animatable(if (uiState.preferences.reducedMotion) 1f else 0f) }
+        LaunchedEffect(achievement) {
+            if (!uiState.preferences.reducedMotion) {
+                modalEntrance.animateTo(1f, MotionTokens.modalTween(false))
+            }
+        }
         Dialog(onDismissRequest = { viewModel.dismissUnlockedDialog() }) {
-            EditorialCard(contentPadding = PaddingValues(24.dp)) {
-                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            EditorialCard(
+                containerColor = CharcoalBg,
+                borderColor = GlassEmeraldRim,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 18.dp),
+                modifier = Modifier
+                    .testTag("achievement_unlocked_dialog")
+                    .graphicsLayer {
+                        val s = 0.94f + 0.06f * modalEntrance.value
+                        scaleX = s
+                        scaleY = s
+                        alpha = modalEntrance.value
+                    }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Save365ModalHeader(
+                        eyebrow = "MILESTONE UNLOCKED",
+                        eyebrowColor = EmeraldAccent,
+                        onClose = { viewModel.dismissUnlockedDialog() },
+                        closeTestTag = "achievement_dialog_close_button"
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                     Box(
                         modifier = Modifier
-                            .size(66.dp)
+                            .size(68.dp)
                             .clip(CircleShape)
                             .background(FreshLimeTint)
                             .border(2.dp, FreshLime, CircleShape),
@@ -232,70 +270,95 @@ private fun Save365App(viewModel: MainViewModel) {
                         Icon(
                             imageVector = Icons.Outlined.EmojiEvents,
                             contentDescription = "Achievement unlocked",
-                            tint = DeepForest,
-                            modifier = Modifier.size(30.dp)
+                            tint = FreshLime,
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("MILESTONE UNLOCKED", style = MaterialTheme.typography.labelSmall, color = DarkTeal)
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = achievement.title,
                         style = MaterialTheme.typography.headlineMedium,
-                        color = DeepForest,
+                        color = InkWhite,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = achievement.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedGrey,
+                        color = InkSoftGrey,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
                     PrimaryActionButton(
                         text = "Continue",
                         onClick = { viewModel.dismissUnlockedDialog() },
                         reducedMotion = uiState.preferences.reducedMotion,
-                        containerColor = DarkTeal,
-                        modifier = Modifier.fillMaxWidth()
+                        containerColor = LimeAccent,
+                        contentColor = ObsidianBg,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("achievement_continue_button")
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
             }
         }
     }
 
     storageError?.let { message ->
+        val errEntrance = remember(message) { Animatable(if (uiState.preferences.reducedMotion) 1f else 0f) }
+        LaunchedEffect(message) {
+            if (!uiState.preferences.reducedMotion) {
+                errEntrance.animateTo(1f, MotionTokens.modalTween(false))
+            }
+        }
         Dialog(onDismissRequest = { viewModel.dismissStorageError() }) {
-            EditorialCard(contentPadding = PaddingValues(24.dp)) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "STORAGE NOTICE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = DarkTeal
+            EditorialCard(
+                containerColor = CharcoalBg,
+                borderColor = SoftCoral.copy(alpha = 0.5f),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 18.dp),
+                modifier = Modifier.graphicsLayer {
+                    val s = 0.95f + 0.05f * errEntrance.value
+                    scaleX = s
+                    scaleY = s
+                    alpha = errEntrance.value
+                }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Save365ModalHeader(
+                        eyebrow = "STORAGE NOTICE",
+                        eyebrowColor = SoftCoral,
+                        onClose = { viewModel.dismissStorageError() },
+                        closeTestTag = "storage_recovery_close_button"
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Local Data Recovery",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = DeepForest
+                        color = InkWhite
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedGrey
+                        color = InkSoftGrey
                     )
                     Spacer(modifier = Modifier.height(18.dp))
                     PrimaryActionButton(
                         text = "Got It",
                         onClick = { viewModel.dismissStorageError() },
                         reducedMotion = uiState.preferences.reducedMotion,
-                        containerColor = DeepForest,
+                        containerColor = LimeAccent,
+                        contentColor = ObsidianBg,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("storage_recovery_dismiss_button")
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
             }
         }
@@ -326,6 +389,13 @@ private fun MainAppShell(
     val reducedMotion = uiState.preferences.reducedMotion
     val context = LocalContext.current
 
+    // Hoisted per-tab scroll states so switching tabs never resets scroll position
+    val homeListState = rememberLazyListState()
+    val calendarListState = rememberLazyListState()
+    val numbersListState = rememberLazyListState()
+    val journeyListState = rememberLazyListState()
+    val settingsListState = rememberLazyListState()
+
     fun tabLabel(tab: MainTab): String = when (tab) {
         MainTab.HOME -> "Home"
         MainTab.PLAN_PRIMARY -> if (isPlan2) "Numbers" else "Calendar"
@@ -344,77 +414,114 @@ private fun MainAppShell(
         MainTab.SETTINGS -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
     }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WarmIvory)
-    ) {
-        val useRail = maxWidth >= 700.dp
+    LiquidGlassBackdrop {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val useRail = maxWidth >= 700.dp
 
-        Scaffold(
-            containerColor = WarmIvory,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = {
-                SnackbarHost(hostState = snackbarHostState) { data ->
-                    Snackbar(
-                        snackbarData = data,
-                        containerColor = DeepForest,
-                        contentColor = WarmIvory,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                }
-            },
-            bottomBar = {
-                if (!useRail && secondary == SecondaryDestination.NONE) {
-                    Save365BottomBar(
-                        currentTab = currentTab,
-                        isPlan2 = isPlan2,
-                        reducedMotion = reducedMotion,
-                        onSelectTab = { tab ->
-                            secondary = SecondaryDestination.NONE
-                            currentTab = tab
-                        },
-                        tabLabel = ::tabLabel,
-                        tabIcon = ::tabIcon
-                    )
-                }
-            }
-        ) { innerPadding ->
-            Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                if (useRail) {
-                    NavigationRail(
-                        containerColor = PureWhite,
-                        modifier = Modifier.fillMaxHeight(),
-                        header = {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Save365LogoMark(size = 40.dp, variant = LogoVariant.COMPACT_ICON)
-                            Spacer(modifier = Modifier.height(16.dp))
+            Scaffold(
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                snackbarHost = {
+                    SnackbarHost(hostState = snackbarHostState) { data ->
+                        val lower = data.visuals.message.lowercase()
+                        val isError = lower.contains("failed") || lower.contains("error") ||
+                            lower.contains("could not") || lower.contains("denied") || lower.contains("invalid")
+                        val isSuccess = lower.contains("saved") || lower.contains("restored") ||
+                            lower.contains("exported") || lower.contains("confirmed") || lower.contains("updated")
+                        val rimColor = if (isError) SoftCoral.copy(alpha = 0.55f) else GlassEmeraldRim
+                        val accentTint = when {
+                            isError -> SoftCoral
+                            isSuccess -> LimeAccent
+                            else -> EmeraldAccent
                         }
-                    ) {
-                        MainTab.entries.forEach { tab ->
-                            val selected = currentTab == tab && secondary == SecondaryDestination.NONE
-                            val label = tabLabel(tab)
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = {
-                                    secondary = SecondaryDestination.NONE
-                                    currentTab = tab
-                                },
-                                icon = { Icon(tabIcon(tab, selected), contentDescription = label) },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = DarkTeal,
-                                    selectedTextColor = DeepForest,
-                                    unselectedIconColor = MutedGrey,
-                                    unselectedTextColor = MutedGrey,
-                                    indicatorColor = SoftAquaTint
+                        val icon = when {
+                            isError -> Icons.Outlined.ErrorOutline
+                            isSuccess -> Icons.Outlined.CheckCircle
+                            else -> Icons.Outlined.Info
+                        }
+                        Snackbar(
+                            containerColor = CharcoalBg,
+                            contentColor = InkWhite,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .padding(bottom = 10.dp)
+                                .border(1.dp, rimColor, RoundedCornerShape(16.dp))
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = accentTint,
+                                    modifier = Modifier.size(18.dp)
                                 )
-                            )
+                                Text(
+                                    text = data.visuals.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = InkWhite
+                                )
+                            }
                         }
                     }
-                    VerticalDivider(thickness = 1.dp, color = SoftBorder)
+                },
+                bottomBar = {
+                    if (!useRail && secondary == SecondaryDestination.NONE) {
+                        Save365BottomBar(
+                            currentTab = currentTab,
+                            isPlan2 = isPlan2,
+                            reducedMotion = reducedMotion,
+                            onSelectTab = { tab ->
+                                if (secondary != SecondaryDestination.NONE || currentTab != tab) {
+                                    secondary = SecondaryDestination.NONE
+                                    currentTab = tab
+                                }
+                            },
+                            tabLabel = ::tabLabel,
+                            tabIcon = ::tabIcon
+                        )
+                    }
                 }
+            ) { innerPadding ->
+                Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    if (useRail) {
+                        NavigationRail(
+                            containerColor = GlassNavBg,
+                            modifier = Modifier.fillMaxHeight(),
+                            header = {
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Save365LogoMark(size = 44.dp, variant = LogoVariant.ON_DARK)
+                                Spacer(modifier = Modifier.height(18.dp))
+                            }
+                        ) {
+                            MainTab.entries.forEach { tab ->
+                                val selected = currentTab == tab && secondary == SecondaryDestination.NONE
+                                val label = tabLabel(tab)
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = {
+                                        if (secondary != SecondaryDestination.NONE || currentTab != tab) {
+                                            secondary = SecondaryDestination.NONE
+                                            currentTab = tab
+                                        }
+                                    },
+                                    icon = { Icon(tabIcon(tab, selected), contentDescription = label, modifier = Modifier.size(25.dp)) },
+                                    label = { Text(label, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)) },
+                                    colors = NavigationRailItemDefaults.colors(
+                                        selectedIconColor = LimeAccent,
+                                        selectedTextColor = InkWhite,
+                                        unselectedIconColor = InkSoftGrey,
+                                        unselectedTextColor = InkSoftGrey,
+                                        indicatorColor = EmeraldSoftTint
+                                    )
+                                )
+                            }
+                        }
+                        VerticalDivider(thickness = 1.dp, color = GlassBorder)
+                    }
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     val destinationKey = if (secondary != SecondaryDestination.NONE) secondary else currentTab
@@ -452,7 +559,9 @@ private fun MainAppShell(
                                 onNavigateInsights = { secondary = SecondaryDestination.INSIGHTS },
                                 onNavigateAchievements = { secondary = SecondaryDestination.ACHIEVEMENTS },
                                 onNavigateShare = { secondary = SecondaryDestination.SHARE },
-                                onNavigateSettings = { currentTab = MainTab.SETTINGS }
+                                onNavigateSettings = { currentTab = MainTab.SETTINGS },
+                                onDismissGuide = { viewModel.dismissFirstTimeGuide() },
+                                listState = homeListState
                             )
                             MainTab.PLAN_PRIMARY -> if (isPlan2) {
                                 PickNumberScreen(
@@ -462,14 +571,16 @@ private fun MainAppShell(
                                     onConfirmPick = viewModel::savePlan2Pick,
                                     onReplacePick = viewModel::replacePlan2Pick,
                                     onUpdatePickDetails = viewModel::updatePlan2Details,
-                                    onUndoPick = viewModel::undoPlan2Pick
+                                    onUndoPick = viewModel::undoPlan2Pick,
+                                    listState = numbersListState
                                 )
                             } else {
                                 CalendarScreen(
                                     uiState = uiState,
                                     selectedMonth = selectedCalendarMonth,
                                     onSelectMonth = { selectedCalendarMonth = it.coerceIn(1, 12) },
-                                    onDayClick = { day -> activeDaySheet = day }
+                                    onDayClick = { day -> activeDaySheet = day },
+                                    listState = calendarListState
                                 )
                             }
                             MainTab.JOURNEY -> JourneyScreen(
@@ -485,7 +596,8 @@ private fun MainAppShell(
                                 onPickForPastDay = { day ->
                                     plan2TargetDayOverride = day
                                     currentTab = MainTab.PLAN_PRIMARY
-                                }
+                                },
+                                listState = journeyListState
                             )
                             MainTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
@@ -505,13 +617,15 @@ private fun MainAppShell(
                                     viewModel.switchSavingPlan(newPlan)
                                     currentTab = MainTab.HOME
                                 },
-                                onFeedback = viewModel::showFeedback
+                                onFeedback = viewModel::showFeedback,
+                                listState = settingsListState
                             )
                         }
                     }
                 }
             }
         }
+    }
     }
 
     if (!isPlan2) {
@@ -540,49 +654,61 @@ private fun Save365BottomBar(
     tabLabel: (MainTab) -> String,
     tabIcon: (MainTab, Boolean) -> androidx.compose.ui.graphics.vector.ImageVector
 ) {
-    // Re-keyed cleanly by isPlan2 so tab label flips smoothly between Calendar and Numbers
+    val haptic = LocalHapticFeedback.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(WarmIvory)
+            .background(GlassNavBg)
             .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
-        HorizontalDivider(thickness = 1.dp, color = SoftBorder)
+        HorizontalDivider(thickness = 1.dp, color = GlassBorder)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
-                .padding(horizontal = 8.dp),
+                .height(74.dp)
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MainTab.entries.forEach { tab ->
                 val selected = currentTab == tab
                 val label = tabLabel(tab)
                 val iconTint by animateColorAsState(
-                    targetValue = if (selected) DeepForest else MutedGrey,
+                    targetValue = if (selected) LimeAccent else InkSoftGrey,
                     animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
                     label = "nav_icon_${tab.name}"
                 )
                 val textTint by animateColorAsState(
-                    targetValue = if (selected) DeepForest else MutedGrey,
+                    targetValue = if (selected) InkWhite else InkSoftGrey,
                     animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing),
                     label = "nav_text_${tab.name}"
                 )
-                val indicatorW by animateDpAsState(
-                    targetValue = if (selected) 20.dp else 0.dp,
-                    animationSpec = if (reducedMotion) tween(0) else spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-                    label = "nav_bar_${tab.name}"
+                val pillProgress by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0f,
+                    animationSpec = if (reducedMotion) tween(0) else tween(MotionTokens.TAB_MS, easing = MotionTokens.StandardEasing),
+                    label = "nav_pill_${tab.name}"
                 )
 
+                val navInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .testTag(tab.testTag)
+                        .pressableFeedback(
+                            interactionSource = navInteraction,
+                            reducedMotion = reducedMotion,
+                            pressedScale = MotionTokens.PRESS_SCALE_NAV,
+                            pressedAlpha = 0.85f
+                        )
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = false, radius = 32.dp, color = DarkTeal),
-                            onClick = { onSelectTab(tab) }
+                            interactionSource = navInteraction,
+                            indication = ripple(bounded = false, radius = 38.dp, color = EmeraldAccent),
+                            onClick = {
+                                if (!selected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectTab(tab)
+                                }
+                            }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -592,23 +718,36 @@ private fun Save365BottomBar(
                     ) {
                         Box(
                             modifier = Modifier
-                                .height(2.5.dp)
-                                .width(indicatorW)
-                                .clip(CircleShape)
-                                .background(DarkTeal)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Icon(
-                            imageVector = tabIcon(tab, selected),
-                            contentDescription = label,
-                            tint = iconTint,
-                            modifier = Modifier.size(21.dp)
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
+                                .height(34.dp)
+                                .width(56.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(56.dp)
+                                    .height(34.dp)
+                                    .graphicsLayer {
+                                        scaleX = 0.65f + 0.35f * pillProgress
+                                        alpha = pillProgress
+                                    }
+                                    .clip(CircleShape)
+                                    .background(EmeraldSoftTint)
+                                    .border(1.dp, GlassEmeraldRim, CircleShape)
+                            )
+                            Icon(
+                                imageVector = tabIcon(tab, selected),
+                                contentDescription = label,
+                                tint = iconTint,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 12.sp,
+                                letterSpacing = 0.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             ),
                             color = textTint,
                             maxLines = 1

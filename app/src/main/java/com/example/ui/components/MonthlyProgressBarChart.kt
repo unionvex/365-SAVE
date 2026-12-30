@@ -1,8 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,14 +53,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.ChallengeCalendar
 import com.example.domain.MonthSummary
+import com.example.ui.theme.CharcoalBg
 import com.example.ui.theme.CreamSecondary
 import com.example.ui.theme.DarkTeal
 import com.example.ui.theme.DeepForest
 import com.example.ui.theme.FreshLime
 import com.example.ui.theme.FreshLimeTint
 import com.example.ui.theme.FutureSurface
+import com.example.ui.theme.GlassEmeraldRim
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.MissedText
 import com.example.ui.theme.MutedGrey
+import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftAquaTint
 import com.example.ui.theme.SoftBorder
@@ -95,7 +96,8 @@ fun MonthlyProgressBarChartCard(
 
     val selectedSummary = summaries.firstOrNull { it.month == selectedMonth } ?: summaries.first()
     val axisMax = remember(maxTarget) { computeNiceAxisMax(maxTarget) }
-    val showBestLegend = summaries.any { it.isBestMonth && it.savedAmount > 0 }
+    val showBestLegend = remember(summaries) { summaries.any { it.isBestMonth && it.savedAmount > 0 } }
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 8f)) }
 
     EditorialCard(modifier = modifier, contentPadding = PaddingValues(18.dp)) {
         // Header + Amount / % mode toggle
@@ -187,7 +189,6 @@ fun MonthlyProgressBarChartCard(
                         .fillMaxWidth()
                         .height(plotHeight)
                 ) {
-                    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
                     val strokePx = 1.dp.toPx()
                     listOf(0f, 0.5f).forEach { fraction ->
                         val y = strokePx / 2f + (size.height - strokePx) * fraction
@@ -226,16 +227,9 @@ fun MonthlyProgressBarChartCard(
                             (summary.savedAmount.toFloat() / axisMax.toFloat()).coerceIn(0f, 1f)
                         }
 
-                        val animatedTrack by animateFloatAsState(
-                            targetValue = targetFraction * reveal,
-                            animationSpec = if (reducedMotion) tween(0) else tween(420, easing = FastOutSlowInEasing),
-                            label = "month_track_${summary.month}"
-                        )
-                        val animatedFill by animateFloatAsState(
-                            targetValue = rawFillFraction * reveal,
-                            animationSpec = if (reducedMotion) tween(0) else tween(480, easing = FastOutSlowInEasing),
-                            label = "month_fill_${summary.month}"
-                        )
+                        // Single shared reveal value replaces 24 concurrent per-bar animators
+                        val animatedTrack = targetFraction * reveal
+                        val animatedFill = rawFillFraction * reveal
 
                         val isFutureOnly = summary.futureDays == summary.totalDays && summary.savedAmount == 0
                         val barFillColor = when {
@@ -356,8 +350,8 @@ fun MonthlyProgressBarChartCard(
         // Selected Month Detail Panel with accessible 48.dp prev/next controls
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = WarmIvory,
+            shape = RoundedCornerShape(16.dp),
+            color = CharcoalBg,
             border = BorderStroke(1.dp, SoftBorder)
         ) {
             Column(
@@ -400,7 +394,8 @@ fun MonthlyProgressBarChartCard(
                                 PillBadge(
                                     text = "BEST",
                                     backgroundColor = FreshLimeTint,
-                                    contentColor = DeepForest
+                                    contentColor = LimeAccent,
+                                    borderColor = LimeAccent.copy(alpha = 0.35f)
                                 )
                             } else if (currentMonthIn2027 == selectedSummary.month) {
                                 PillBadge(
@@ -543,8 +538,8 @@ private fun ToggleSegment(
                 .height(34.dp)
                 .padding(horizontal = 2.dp),
             shape = RoundedCornerShape(9.dp),
-            color = if (selected) PureWhite else Color.Transparent,
-            border = if (selected) BorderStroke(1.dp, SoftBorder) else null
+            color = if (selected) LimeAccent else Color.Transparent,
+            border = if (selected) BorderStroke(1.dp, LimeAccent) else null
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
@@ -553,7 +548,7 @@ private fun ToggleSegment(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = if (selected) DeepForest else MutedGrey
+                    color = if (selected) ObsidianBg else MutedGrey
                 )
             }
         }
